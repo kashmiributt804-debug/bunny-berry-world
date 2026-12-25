@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bunny Berry World</title>
+<meta name="description" content="Hop through pastel gardens, collect fruit, dress up your bunny and take care of it. Free to play in your browser.">
+<meta property="og:title" content="Bunny Berry World">
+<meta property="og:description" content="A cute, relaxing bunny game. Free, no account needed.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐰</text></svg>">
+<meta name="claude:search" content="Bunny Berry World is a cute, relaxing 2D platformer game. Hop a fluffy bunny through a pastel garden, collect carrots and strawberries, and avoid sleepy snails and small gaps. It has touch and keyboard controls.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#d9f6ea;color:#6b4a63;font-family:ui-rounded,"SF Pro Rounded","Nunito","Trebuchet MS",system-ui,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none}
+.pill{background:#fffaffdd;border:3px solid #ffc4da;border-radius:999px;padding:5px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+#stats{display:flex;flex-wrap:wrap;gap:6px}
+#tools{display:flex;gap:6px;pointer-events:auto}
+button{font:inherit;font-weight:800;color:#6b4a63;border:0;cursor:pointer;touch-action:none}
+.icon{width:42px;height:42px;border-radius:50%;background:#fffaff;border:3px solid #a8e6cf;font-size:18px}
+#controls{display:flex;justify-content:space-between;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#bfeeda,#ffe3ee)}
+.pad{width:76px;height:76px;border-radius:28px;background:#fffaff;border:4px solid #ffb3cf;box-shadow:0 6px 0 #f28fb4;font-size:30px}
+.pad.on{transform:translateY(5px);box-shadow:0 1px 0 #f28fb4;background:#ffe0ec}
+#jump{width:112px;background:#dcfaee;border-color:#8fdcbc;box-shadow:0 6px 0 #67c29f;font-size:22px}
+#jump.on{box-shadow:0 1px 0 #67c29f;background:#c4f1de}
+.move{display:flex;gap:12px}
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:12px;background:#ffeaf388;overflow:auto}
+.screen.show{display:flex}
+.card{margin:auto;width:min(380px,100%);text-align:center;background:#fffaff;border:5px solid #ffc4da;border-radius:32px;padding:18px 18px 22px;box-shadow:0 12px 30px #9b6b8a33;animation:pop .45s cubic-bezier(.2,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+h1{font-size:30px;color:#e86a9b;line-height:1.1;margin-bottom:8px}
+p{font-size:15px;line-height:1.45;margin:6px 0}
+.big{margin-top:12px;padding:13px 30px;border-radius:999px;background:#ff9fc2;color:#fff;font-size:20px;box-shadow:0 6px 0 #e4739e;text-shadow:0 1px 2px #a8426b88}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #e4739e}
+.stars{font-size:34px;letter-spacing:6px}
+.alt{margin:12px 4px 0;padding:9px 16px;border-radius:999px;background:#dcfaee;border:3px solid #8fdcbc;font-size:15px}
+.alt:disabled{opacity:.45}
+#preview{position:static;width:150px;height:130px;display:block;margin:0 auto}
+.need{display:grid;grid-template-columns:92px 1fr 36px;align-items:center;gap:6px;font-size:13px;font-weight:800;text-align:left;margin:4px 0}
+.bar{height:12px;background:#f4e4ee;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#8fdcbc;transition:width .4s}
+#wardrobe{display:flex;flex-wrap:wrap;justify-content:center}#wardrobe .alt{margin:6px 3px 0;font-size:13px}#wardrobe .worn{background:#ffe0ec;border-color:#ff9fc2}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:5;width:max-content;max-width:92%;text-align:center;background:#6b4a63;color:#fff;padding:10px 18px;border-radius:20px;font-weight:800;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.show{opacity:1}
+#linkBox{width:100%;margin-top:8px;padding:8px;font:inherit;font-size:13px;border:2px solid #ffc4da;border-radius:12px;display:none;-webkit-user-select:text;user-select:text}
+@media (orientation:landscape) and (max-height:560px){
+ #controls{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none;z-index:1;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+ #controls button{pointer-events:auto;opacity:.85;width:66px;height:66px}
+ #controls #jump{width:96px}
+ .screen{z-index:2}
+ h1{font-size:24px}.card{padding:12px 16px 16px}.stars{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage">
+  <canvas id="game" aria-label="Bunny Berry World game"></canvas>
+  <div id="hud">
+   <div id="stats">
+    <div class="pill" id="hearts"></div>
+    <div class="pill" id="fruit"></div>
+    <div class="pill" id="score"></div>
+   </div>
+   <div id="tools">
+    <button class="icon" id="home" aria-label="Bunny's home">🏡</button>
+    <button class="icon" id="mute" aria-label="Mute sound">🔊</button>
+    <button class="icon" id="restart" aria-label="Restart level">↻</button>
+   </div>
+  </div>
+  <div class="screen show" id="startScreen"><div class="card">
+   <h1>🐰 Bunny Berry World</h1>
+   <p>Hop through the garden and collect <b>10 fruits</b> 🥕🍓</p>
+   <p>Bounce on sleepy snails 🐌 or hop over them.<br>Mind the little gaps!</p>
+   <p><small>Keyboard: ← → or A D to move, Space or ↑ to jump</small></p>
+   <button class="big" id="start">▶ Start</button>
+   <div><button class="alt goHome">🏡 Bunny's home</button><button class="alt share">📤 Share Game</button></div>
+  </div></div>
+  <div class="screen" id="winScreen"><div class="card">
+   <div class="stars" id="stars"></div>
+   <h1 id="winTitle">Yummy! You did it!</h1>
+   <p id="winText"></p>
+   <button class="big" id="next">Next garden ➜</button>
+   <div><button class="alt goHome">🏡 Bunny's home</button><button class="alt share">📤 Share Game</button></div>
+  </div></div>
+  <div class="screen" id="overScreen"><div class="card">
+   <h1>Nap time 💤</h1>
+   <p id="overText"></p>
+   <button class="big" id="retry">↻ Try again</button>
+   <div><button class="alt goHome">🏡 Bunny's home</button></div>
+  </div></div>
+  <div class="screen" id="homeScreen"><div class="card">
+   <h1>🏡 Bunny's Home</h1>
+   <canvas id="preview" width="300" height="260" aria-label="Your bunny"></canvas>
+   <p><b id="balance"></b></p>
+   <div id="needs"></div>
+   <div><button class="alt" id="feed">🥕 Feed (2 fruit)</button><button class="alt" id="cuddle">🎈 Play</button><button class="alt" id="nap">💤 Nap</button></div>
+   <p><b>Outfits</b></p>
+   <div id="wardrobe"></div>
+   <button class="big" id="back">▶ Play</button>
+   <div><button class="alt share">📤 Share Game</button><button class="alt" id="copy">🔗 Copy Game Link</button></div>
+   <input id="linkBox" readonly aria-label="Game link">
+  </div></div>
+ </div>
+ <div id="controls">
+  <div class="move">
+   <button class="pad" id="left" aria-label="Move left">◀</button>
+   <button class="pad" id="right" aria-label="Move right">▶</button>
+  </div>
+  <button class="pad" id="jump" aria-label="Jump">⤒ Hop</button>
+ </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$("game");let g=cv.getContext("2d");
+const GY=440, NEED=10, GRAV=1500, SPEED=230, JUMP=650;
+
+/* ---------- levels: ground [x,width], platforms [x,y,width], fruits [x,y], snails [x,range] ---------- */
+const LEVELS=[
+ {name:"Daisy Meadow",ground:[[0,640],[710,560],[1340,520],[1930,570]],
+  plats:[[300,345,140],[800,345,130],[980,255,130],[1500,345,150],[2080,345,140],[2250,260,120]],
+  fruit:[[190,412],[370,312],[560,412],[675,340],[865,312],[1045,222],[1200,412],[1430,412],[1575,312],[1760,412],[2150,312],[2310,227],[2420,412]],
+  snails:[[1130,60],[1720,70]]},
+ {name:"Tulip Hills",ground:[[0,480],[555,420],[1050,380],[1510,430],[2015,585]],
+  plats:[[200,345,120],[640,345,130],[800,255,120],[1150,340,140],[1620,345,120],[1780,260,120],[2200,345,150]],
+  fruit:[[260,312],[420,412],[517,335],[705,312],[860,222],[1012,335],[1220,307],[1390,412],[1680,312],[1840,227],[2100,412],[2275,312],[2480,412]],
+  snails:[[760,70],[1270,70],[2330,90]]},
+ {name:"Berry Sky",ground:[[0,400],[480,300],[865,330],[1280,300],[1665,330],[2080,520]],
+  plats:[[150,345,120],[560,340,130],[960,345,110],[1100,255,110],[1360,340,130],[1750,345,110],[1890,260,120],[2250,345,140]],
+  fruit:[[210,312],[440,335],[625,307],[822,335],[1015,312],[1155,222],[1237,335],[1425,307],[1622,335],[1950,227],[2037,330],[2320,312],[2500,412]],
+  snails:[[690,50],[1070,80],[1860,80],[2400,80]]}
+];
+
+/* ---------- state ---------- */
+let level=0,score=0,levelStartScore=0,hearts=3,got=0,mode="start";
+let L,fruits,snails,pieces=[],floaters=[],camX=0,t=0,W=960,H=540,worldW=2600;
+const p={x:80,y:GY,vx:0,vy:0,face:1,ground:true,coyote:0,buffer:0,inv:0,squash:0,safeX:80,run:0};
+const keys={left:false,right:false,jump:false};
+
+function loadLevel(){
+ L=LEVELS[level];
+ worldW=Math.max(...L.ground.map(a=>a[0]+a[1]));
+ fruits=L.fruit.map((f,i)=>({x:f[0],y:f[1],type:i%2?"berry":"carrot",taken:false,ph:i*.9}));
+ snails=L.snails.map(s=>({x:s[0],home:s[0],range:s[1],dir:-1,nap:0}));
+ got=0;hearts=3;pieces=[];floaters=[];score=levelStartScore;
+ Object.assign(p,{x:80,y:GY,vx:0,vy:0,face:1,ground:true,inv:0,safeX:80,buffer:0,coyote:0,squash:0});
+ camX=0;hud();
+}
+function hud(){
+ $("hearts").textContent="❤️".repeat(hearts)+"🤍".repeat(3-hearts);
+ $("fruit").textContent="🧺 "+got+"/"+NEED;
+ $("score").textContent="⭐ "+score;
+}
+function show(id){for(const s of ["startScreen","winScreen","overScreen","homeScreen"])$(s).classList.toggle("show",s===id)}
+function play(){mode="play";show(null);release();loadLevel()}
+
+/* ---------- saved data (stays on this device) ---------- */
+const KEY="bunny-berry-world-v1";
+const OUTFITS={bow:["🎀 Bow",8],scarf:["🧣 Scarf",12],crown:["🌼 Flower crown",18],glasses:["👓 Glasses",24],hat:["🥳 Party hat",30]};
+const save={level:0,base:0,fruit:0,gardens:0,owned:[],worn:null,needs:{food:80,happy:80,energy:80},time:Date.now()};
+const num=(v,d,max=1e9)=>Number.isFinite(v)?Math.max(0,Math.min(max,v)):d;
+function readSave(){
+ try{
+  const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;
+  save.level=Math.floor(num(d.level,0,LEVELS.length-1));save.base=num(d.base,0);
+  save.fruit=Math.floor(num(d.fruit,0));save.gardens=Math.floor(num(d.gardens,0));
+  save.owned=Array.isArray(d.owned)?d.owned.filter(k=>Object.hasOwn(OUTFITS,k)):[];
+  save.worn=save.owned.includes(d.worn)?d.worn:null;
+  for(const k in save.needs)save.needs[k]=num(d.needs?.[k],80,100);
+  save.time=num(d.time,Date.now(),Date.now());
+ }catch(e){}
+}
+let canSave=true;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){canSave=false}}
+function decay(){ // needs drop slowly in real time, never below 10
+ const hours=Math.max(0,(Date.now()-save.time)/36e5),rate={food:6,happy:4,energy:3};
+ for(const k in rate)save.needs[k]=Math.max(Math.min(10,save.needs[k]),save.needs[k]-hours*rate[k]);
+ save.time=Date.now();
+}
+function care(k,v){save.needs[k]=Math.max(10,Math.min(100,save.needs[k]+v))}
+
+/* ---------- bunny's home ---------- */
+let before="start";
+function renderHome(){
+ decay();
+ $("balance").textContent="🧺 "+save.fruit+" fruit · 🌷 "+save.gardens+" gardens finished";
+ $("needs").innerHTML=[["food","🥕 Tummy"],["happy","💗 Happy"],["energy","⚡ Energy"]].map(([k,n])=>{const v=Math.round(save.needs[k]);return `<div class="need"><span>${n}</span><span class="bar"><i style="width:${v}%"></i></span><span>${v}</span></div>`}).join("");
+ $("feed").disabled=save.fruit<2||save.needs.food>=100;
+ const w=$("wardrobe");w.textContent="";
+ for(const [k,[name,cost]] of Object.entries(OUTFITS)){
+  const has=save.owned.includes(k),b=document.createElement("button");
+  b.className="alt"+(save.worn===k?" worn":"");
+  b.textContent=name+(save.worn===k?" ✓":has?"":" · "+cost+"🍓");
+  b.disabled=!has&&save.fruit<cost;
+  b.onclick=()=>{
+   if(!has){save.fruit-=cost;save.owned.push(k);save.worn=k;sfx.win()}else{save.worn=save.worn===k?null:k;sfx.berry()}
+   persist();renderHome();
+  };
+  w.appendChild(b);
+ }
+ $("back").textContent=before==="play"?"▶ Back to the garden":"▶ Play";
+ persist();
+}
+function openHome(){if(mode==="home")return;audio();before=mode;mode="home";release();renderHome();show("homeScreen")}
+function closeHome(){
+ audio();
+ if(before==="play"){mode="play";show(null)}else if(before==="win")nextLevel();else play();
+}
+$("home").onclick=e=>{e.currentTarget.blur();openHome()};
+document.querySelectorAll(".goHome").forEach(b=>b.onclick=openHome);
+$("back").onclick=closeHome;
+$("feed").onclick=()=>{if(save.fruit<2)return;audio();save.fruit-=2;care("food",25);care("happy",5);sfx.carrot();toast("Munch munch! 🥕");renderHome()};
+$("cuddle").onclick=()=>{audio();if(save.needs.energy<20){toast("Bunny is sleepy. Try a nap 💤");return}care("happy",15);care("energy",-8);sfx.boing();p.squash=.3;renderHome()};
+$("nap").onclick=()=>{audio();care("energy",30);sfx.berry();toast("Sweet dreams… 💤");renderHome()};
+const pv=$("preview").getContext("2d");
+function drawPreview(){
+ const main=g,keep={...p};g=pv;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,300,260);g.setTransform(2.6,0,0,2.6,0,0);
+ Object.assign(p,{x:58,y:92,vx:0,vy:0,face:1,ground:true,inv:0});
+ bunny();Object.assign(p,keep,{squash:p.squash});g=main;
+}
+
+/* ---------- sharing ---------- */
+let toastTimer;
+function toast(msg){const e=$("toast");e.textContent=msg;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2800)}
+function gameURL(){ // the address this page is really being served from
+ const h=location.hostname;
+ if(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(h)||/(^|\.)(claude\.ai|claude\.site|claudeusercontent\.com|claudemcpcontent\.com)$/.test(h))return null;
+ return location.origin+location.pathname.replace(/index\.html$/,"");
+}
+const NOT_LIVE="This is a preview. Publish the game first, then share it from its website.";
+async function copyLink(){
+ const url=gameURL();if(!url){toast(NOT_LIVE);return}
+ try{await navigator.clipboard.writeText(url);toast("Game link copied! 🔗")}
+ catch(e){const b=$("linkBox");openHome();b.style.display="block";b.value=url;b.focus();b.select();toast("Press and hold the link to copy it")}
+}
+async function shareGame(){
+ const url=gameURL();if(!url){toast(NOT_LIVE);return}
+ if(navigator.share){
+  try{await navigator.share({title:"Bunny Berry World",text:"Play Bunny Berry World 🐰🍓",url});toast("Thanks for sharing! 💗");return}
+  catch(e){if(e.name==="AbortError")return}
+ }
+ copyLink();
+}
+document.querySelectorAll(".share").forEach(b=>b.onclick=shareGame);
+$("copy").onclick=copyLink;
+
+/* ---------- sound ---------- */
+let ac=null,muted=false;
+try{muted=localStorage.getItem("bbr-muted")==="1"}catch(e){}
+function audio(){
+ try{
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==="suspended")ac.resume();
+ }catch(e){}
+}
+function tone(f,dur,type="sine",delay=0,slide=0,vol=.14){
+ if(muted||!ac)return;
+ const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+delay;
+ o.type=type;o.frequency.setValueAtTime(f,s);
+ if(slide)o.frequency.exponentialRampToValueAtTime(f+slide,s+dur);
+ v.gain.setValueAtTime(.0001,s);v.gain.exponentialRampToValueAtTime(vol,s+.015);
+ v.gain.exponentialRampToValueAtTime(.0001,s+dur);
+ o.connect(v).connect(ac.destination);o.start(s);o.stop(s+dur+.02);
+}
+const sfx={
+ jump:()=>tone(330,.18,"sine",0,300),
+ carrot:()=>{tone(660,.1,"triangle");tone(880,.16,"triangle",.08)},
+ berry:()=>{tone(784,.1);tone(1175,.18,"sine",.08)},
+ boing:()=>tone(200,.22,"triangle",0,260),
+ ouch:()=>tone(420,.35,"triangle",0,-250),
+ win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.25,"triangle",i*.13)),
+ over:()=>[523,440,349].forEach((f,i)=>tone(f,.35,"sine",i*.22))
+};
+function muteIcon(){$("mute").textContent=muted?"🔇":"🔊"}
+muteIcon();
+
+/* ---------- input ---------- */
+function pressJump(){keys.jump=true;p.buffer=.15}
+function release(){keys.left=keys.right=keys.jump=false;document.querySelectorAll(".pad").forEach(b=>b.classList.remove("on"))}
+for(const id of ["left","right","jump"]){
+ const b=$(id);
+ const up=()=>{keys[id]=false;b.classList.remove("on")};
+ b.addEventListener("pointerdown",e=>{e.preventDefault();audio();b.setPointerCapture(e.pointerId);b.classList.add("on");id==="jump"?pressJump():keys[id]=true});
+ for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,up);
+}
+const MAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"jump",KeyW:"jump",Space:"jump"};
+addEventListener("keydown",e=>{
+ audio();
+ const k=MAP[e.code];
+ if(mode==="play"&&k){e.preventDefault();if(k==="jump"){if(!e.repeat)pressJump()}else keys[k]=true}
+ else if(mode!=="home"&&e.target.tagName!=="BUTTON"&&(e.code==="Enter"||(e.code==="Space"&&mode!=="play"))){
+  e.preventDefault();if(e.repeat)return;
+  if(mode==="start")play();else if(mode==="win")nextLevel();else if(mode==="over")play();
+ }
+ if(e.code==="KeyM")$("mute").click();
+ if(e.code==="KeyR"&&(mode==="play"||mode==="over"))play();
+});
+addEventListener("keyup",e=>{const k=MAP[e.code];if(k)keys[k]=false});
+addEventListener("blur",release);
+addEventListener("contextmenu",e=>e.preventDefault());
+function nextLevel(){level=save.level;levelStartScore=save.base;play()}
+$("start").onclick=()=>{audio();play();sfx.carrot()};
+$("retry").onclick=()=>{audio();play()};
+$("next").onclick=()=>{audio();nextLevel()};
+$("restart").onclick=e=>{audio();e.currentTarget.blur();if(mode==="win")nextLevel();else play()};
+$("mute").onclick=e=>{audio();muted=!muted;muteIcon();$("mute").blur();try{localStorage.setItem("bbr-muted",muted?"1":"0")}catch(_){}if(!muted)sfx.berry()};
+
+/* ---------- update ---------- */
+function burst(x,y,color,n=10){
+ for(let i=0;i<n;i++){const a=Math.random()*6.28,s=50+Math.random()*130;
+  pieces.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.8,color,r:3+Math.random()*3})}
+}
+function say(x,y,text){floaters.push({x,y,text,life:1})}
+function hurt(fell){
+ hearts--;hud();sfx.ouch();p.inv=2;
+ if(hearts<=0){
+  mode="over";release();sfx.over();
+  $("overText").textContent="You gathered "+got+" of "+NEED+" fruits. The garden is waiting for you!";
+  show("overScreen");return;
+ }
+ if(fell){p.x=p.safeX;p.y=GY;p.vx=p.vy=0;p.ground=true;say(p.x,GY-90,"Oopsie!")}
+ else say(p.x,p.y-90,"Eep!");
+}
+function update(dt){
+ const dir=(keys.right?1:0)-(keys.left?1:0);
+ p.vx+=(dir*SPEED-p.vx)*Math.min(1,dt*14);
+ if(dir)p.face=dir;
+ p.run+=Math.abs(p.vx)*dt*.07;
+ p.coyote=p.ground?.12:p.coyote-dt;
+ p.buffer-=dt;p.inv-=dt;p.squash*=Math.pow(.002,dt);
+ if(p.buffer>0&&p.coyote>0){p.vy=-JUMP;p.ground=false;p.coyote=p.buffer=0;p.squash=-.22;sfx.jump()}
+ if(!keys.jump&&p.vy<-320)p.vy+=GRAV*.6*dt; // short tap, small hop
+ p.vy=Math.min(p.vy+GRAV*dt,700);
+ const oldY=p.y;
+ p.x=Math.max(20,Math.min(worldW-20,p.x+p.vx*dt));
+ p.y+=p.vy*dt;
+ const wasGround=p.ground;p.ground=false;
+ if(p.vy>=0){
+  const tops=L.ground.map(a=>[a[0],GY,a[1]]).concat(L.plats);
+  for(const [x,y,w] of tops){
+   if(p.x+12>x&&p.x-12<x+w&&oldY<=y+1&&p.y>=y){
+    p.y=y;p.vy=0;p.ground=true;if(!wasGround)p.squash=.25;
+    if(y===GY&&w>120)p.safeX=Math.max(x+55,Math.min(x+w-55,p.x));
+   }
+  }
+ }
+ if(p.y>GY+170){hurt(true);if(mode!=="play")return}
+
+ for(const s of snails){
+  if(s.nap>0){s.nap-=dt}
+  else{s.x+=s.dir*22*dt;if(Math.abs(s.x-s.home)>s.range){s.dir=Math.sign(s.home-s.x);}}
+  if(s.nap<=0&&Math.abs(p.x-s.x)<32&&p.y>GY-30&&oldY<=GY+1){
+   if(p.vy>0&&oldY<GY-14){
+    p.vy=-460;s.nap=5;score+=50;hud();sfx.boing();say(s.x,GY-60,"+50");burst(s.x,GY-25,"#fff3a8",7);
+   }else if(p.inv<=0){
+    p.vx=(p.x<s.x?-1:1)*380;p.vy=-300;p.ground=false;hurt(false);if(mode!=="play")return;
+   }
+  }
+ }
+ for(const f of fruits){
+  if(!f.taken&&Math.abs(p.x-f.x)<32&&Math.abs((p.y-30)-f.y)<42){
+   f.taken=true;got++;score+=100;save.fruit++;persist();hud();sfx[f.type]();say(f.x,f.y-20,"+100");
+   burst(f.x,f.y,f.type==="berry"?"#ff7fa5":"#ffad5c");
+   if(got>=NEED){win();return}
+  }
+ }
+}
+function win(){
+ mode="win";release();score+=hearts*200;hud();sfx.win();
+ save.gardens++;save.level=(level+1)%LEVELS.length;save.base=save.level?score:0;decay();care("happy",15);care("energy",-10);persist();
+ const last=level===LEVELS.length-1;
+ $("stars").textContent="⭐".repeat(hearts)+"☆".repeat(3-hearts);
+ $("winTitle").textContent=last?"You saved snack time!":"Yummy! You did it!";
+ $("winText").textContent=L.name+" complete. Score: "+score+" (heart bonus +"+hearts*200+")";
+ $("next").textContent=last?"Play again ↻":"Next garden ➜";
+ show("winScreen");
+ for(let i=0;i<6;i++)burst(p.x+(Math.random()-.5)*260,p.y-90-Math.random()*120,["#ff9fc2","#9fe3c5","#ffe27a","#b9c6ff"][i%4],14);
+}
+
+/* ---------- drawing ---------- */
+function oval(x,y,rx,ry,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill()}
+function box(x,y,w,h,r,c){
+ g.fillStyle=c;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill();
+}
+function arc(x,y,r,a,b,c="#6b4a63",w=2){g.strokeStyle=c;g.lineWidth=w;g.lineCap="round";g.beginPath();g.arc(x,y,r,a,b);g.stroke()}
+function cloud(x,y,s){for(const [dx,dy,r] of [[-30,6,18],[-8,-6,26],[22,0,22],[40,10,14],[0,10,24]])oval(x+dx*s,y+dy*s,r*s,r*s*.85,"#ffffffdd")}
+function flower(x,y,s,c,ph){
+ const sway=Math.sin(t*1.6+ph)*3;
+ g.strokeStyle="#6ec59a";g.lineWidth=4*s;g.lineCap="round";g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x,y-18*s,x+sway,y-34*s);g.stroke();
+ oval(x+9*s,y-13*s,9*s,4*s,"#8fdcb0",-.5);
+ const cx=x+sway,cy=y-38*s;
+ for(let i=0;i<6;i++){const a=i*1.047+sway*.05;oval(cx+Math.cos(a)*11*s,cy+Math.sin(a)*11*s,8*s,8*s,c)}
+ oval(cx,cy,9*s,9*s,"#ffe68a");
+ oval(cx-3*s,cy-2*s,1.4*s,1.8*s,"#6b4a63");oval(cx+3*s,cy-2*s,1.4*s,1.8*s,"#6b4a63");
+ arc(cx,cy+s,3.5*s,.2,2.94,"#6b4a63",1.3*s);
+}
+function butterfly(x,y,c,ph){
+ const flap=.25+Math.abs(Math.sin(t*9+ph))*.75;
+ for(const d of [-1,1]){oval(x+d*7*flap,y-4,8*flap,8,c,d*.5);oval(x+d*5*flap,y+5,5*flap,5,c,-d*.5)}
+ oval(x,y,2,8,"#8a627d");
+}
+function background(){
+ const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#bfe4ff");sky.addColorStop(.6,"#ffe6f1");sky.addColorStop(1,"#fff5e0");
+ g.fillStyle=sky;g.fillRect(0,0,W,H);
+ const oy=H-540;
+ const sx=W-70,sy=Math.max(95,oy+95);
+ oval(sx,sy,42+Math.sin(t*2)*2,42+Math.sin(t*2)*2,"#fff1a8aa");oval(sx,sy,30,30,"#ffe27a");
+ arc(sx-10,sy-4,5,3.4,6);arc(sx+10,sy-4,5,3.4,6);arc(sx,sy+5,9,.3,2.8);
+ for(let i=0;i<7;i++){
+  const x=((i*263+t*9-camX*.15)%(W+220)+W+220)%(W+220)-100;
+  cloud(x,Math.max(70,oy*.6)+40+(i*67)%160,.7+(i%3)*.2);
+ }
+ for(const [par,r,c,base] of [[.25,190,"#d5f3e4",500],[.5,130,"#b9ebd3",515]]){
+  const step=r*1.5,off=-(camX*par)%step;
+  for(let x=off-step;x<W+step;x+=step)oval(x,oy+base,r,r*.75,c);
+ }
+}
+function platform(x,y,w){
+ box(x,y,w,26,13,"#d9a7c7");box(x,y,w,20,10,"#ffcfe0");box(x,y-3,w,11,5,"#9fe3c5");
+ for(let i=22;i<w-10;i+=34){oval(x+i,y+2,3.5,3.5,"#fff");oval(x+i,y+2,1.5,1.5,"#ffd966")}
+}
+function ground(x,w){
+ box(x,GY,w,200,18,"#eac3a8");
+ for(let i=20;i<w-10;i+=47){oval(x+i,GY+42+(i%3)*11,6,4,"#dbab90")}
+ box(x-3,GY-3,w+6,24,11,"#9fe3c5");
+ for(let i=12;i<w;i+=26)oval(x+i,GY+19,13,7,"#9fe3c5");
+}
+function carrot(x,y){
+ for(const d of [-1,0,1])oval(x+d*6,y-17,3.5,9,"#73c995",d*.6);
+ g.fillStyle="#ff9f4a";g.beginPath();g.moveTo(x-11,y-9);g.quadraticCurveTo(x,y-18,x+11,y-9);g.quadraticCurveTo(x+6,y+10,x,y+18);g.quadraticCurveTo(x-6,y+10,x-11,y-9);g.fill();
+ arc(x-3,y-5,5,.4,1.8,"#e87f2e");arc(x+3,y+3,4,.8,2,"#e87f2e");
+}
+function berry(x,y){
+ g.fillStyle="#ff6b8f";g.beginPath();g.moveTo(x,y+16);g.bezierCurveTo(x-24,y,x-13,y-17,x,y-8);g.bezierCurveTo(x+13,y-17,x+24,y,x,y+16);g.fill();
+ for(const [a,b] of [[-7,-2],[6,-3],[0,3],[-4,8],[6,6]])oval(x+a,y+b,1.3,1.9,"#fff0a8");
+ for(const d of [-1,0,1])oval(x+d*6,y-10,6,3,"#6ec59a",d*.5);
+}
+function snail(s){
+ const awake=s.nap<=0;
+ g.save();g.translate(s.x,GY);g.scale(s.dir<0?-1:1,1);
+ const b=awake?Math.sin(t*3+s.home)*1.5:0;
+ box(-22,-12,48+b,12,6,"#ffdca8");
+ if(awake){
+  oval(19,-20,10,12,"#ffdca8");
+  for(const d of [14,24]){g.strokeStyle="#ffdca8";g.lineWidth=3;g.beginPath();g.moveTo(19,-28);g.lineTo(d,-39);g.stroke();oval(d,-40,3,3,"#d99a7a")}
+  arc(19,-23,4,.3,2.8);arc(21,-15,2.5,.3,2.8);oval(14,-18,3,2,"#ff9fb8aa");
+ }
+ oval(-6,-24,19,19,"#c7b3f5");arc(-6,-24,12,0,4.8,"#9f86d9",3);arc(-4,-24,5,3,7.5,"#9f86d9",3);
+ g.restore();
+ g.fillStyle="#7b6aa8";g.font="bold 13px system-ui";
+ const z=(t*.7+s.home)%1;
+ g.globalAlpha=1-z;g.fillText(awake?"z":"Zz",s.x+10+z*10,GY-44-z*18);g.globalAlpha=1;
+}
+function bunny(){
+ if(p.inv>0&&Math.sin(t*25)>.4&&mode==="play")return;
+ const moving=Math.abs(p.vx)>30&&p.ground;
+ const bob=moving?Math.abs(Math.sin(p.run))*4:Math.sin(t*3)*1;
+ const stretch=p.squash;
+ g.save();g.translate(p.x,p.y);g.scale(p.face*(1+stretch),1-stretch);g.translate(0,-bob);
+ const line="#d8bfd0";
+ // feet
+ const step=moving?Math.sin(p.run)*6:0;
+ oval(-8+step,-4,11,6,line);oval(-8+step,-5,10,5,"#fff");
+ oval(10-step,-4,11,6,line);oval(10-step,-5,10,5,"#fff");
+ // tail and backpack
+ oval(-21,-15,9,9,"#fff");
+ box(-27,-36,18,24,8,"#72cfae");box(-27,-36,18,10,5,"#ff9fc2");oval(-18,-19,3,3,"#ffe27a");
+ // body
+ oval(0,-22,18,18,line);oval(0,-22,16.5,17,"#fff");
+ box(-12,-33,5,18,2,"#72cfae");
+ // ears
+ const flop=p.ground?Math.sin(t*2.5)*.06:-.25+p.vy/2500;
+ for(const [x,a] of [[-7,-.28+flop],[9,.18+flop]]){
+  g.save();g.translate(x,-55);g.rotate(a);
+  oval(0,-18,8,21,line);oval(0,-18,7,20,"#fff");oval(0,-17,3.5,14,"#ffb3cf");g.restore();
+ }
+ // head, fluffy cheeks and tuft
+ oval(2,-44,21,19,line);oval(2,-44,19.5,17.5,"#fff");
+ oval(-16,-38,6,5,"#fff");oval(20,-38,5,5,"#fff");oval(0,-61,5,4,"#fff");oval(6,-62,4,4,"#fff");
+ // eyes
+ const blink=(t%3.6)<.12;
+ for(const x of [-3,13]){
+  if(blink)arc(x,-47,4,.2,2.9);
+  else{oval(x,-46,5,6.5,"#4a3148");oval(x+1.5,-49,2,2.3,"#fff");oval(x-1.5,-43,1,1,"#fff")}
+ }
+ oval(-8,-38,4,2.5,"#ffb3cf");oval(18,-38,4,2.5,"#ffb3cf");
+ oval(6,-39,2.5,2,"#ff7fa8");arc(3.5,-37,2.5,0,2.6,"#6b4a63",1.3);arc(8.5,-37,2.5,.5,3.14,"#6b4a63",1.3);
+ const w=save.worn;
+ if(w==="bow"){oval(-13,-60,8,5,"#ff6fa5",.5);oval(-1,-62,8,5,"#ff6fa5",-.5);oval(-7,-61,3.5,3.5,"#ffd1e2")}
+ if(w==="scarf"){box(-13,-30,32,8,4,"#8fb8ff");box(9,-27,8,17,3,"#8fb8ff")}
+ if(w==="crown")[-13,-5,3,11,18].forEach((x,i)=>{const y=-58-(i===2?4:i%2?3:0);oval(x,y,5,5,i%2?"#c7b3f5":"#ff9fc2");oval(x,y,2,2,"#ffe68a")});
+ if(w==="glasses"){arc(-3,-46,7.5,0,6.3,"#e0568c",2);arc(13,-46,7.5,0,6.3,"#e0568c",2);arc(5,-45,2,3.4,6,"#e0568c",2)}
+ if(w==="hat"){g.fillStyle="#b9a2f5";g.beginPath();g.moveTo(-9,-60);g.lineTo(13,-60);g.lineTo(2,-86);g.fill();oval(2,-86,5,5,"#ffe27a");oval(2,-68,3,3,"#fff")}
+ g.restore();
+}
+function draw(){
+ background();
+ g.save();g.translate(-camX,H-540);
+ const cols=["#ff9fc2","#c7b3f5","#ffb59e","#9fcfff"];
+ for(const [x,w] of L.ground){
+  for(let i=45,n=0;i<w-25;i+=135,n++)flower(x+i,GY,n%2?.75:1,cols[(n+Math.floor(x/100))%4],x+i);
+  ground(x,w);
+ }
+ for(const a of L.plats)platform(...a);
+ for(const f of fruits)if(!f.taken){
+  const y=f.y+Math.sin(t*3+f.ph)*4;
+  oval(f.x,y,23,23,"#ffffff77");
+  f.type==="berry"?berry(f.x,y):carrot(f.x,y);
+ }
+ snails.forEach(snail);
+ bunny();
+ for(let i=0;i<8;i++)butterfly(150+i*340+Math.sin(t*.8+i*2)*70,210+(i%3)*55+Math.sin(t*2+i)*22,cols[i%4],i);
+ for(const q of pieces){g.globalAlpha=Math.max(0,q.life/.8);oval(q.x,q.y,q.r,q.r,q.color)}
+ g.font="900 18px ui-rounded,system-ui";g.textAlign="center";g.lineWidth=4;g.strokeStyle="#fff";g.fillStyle="#e0568c";
+ for(const f of floaters){g.globalAlpha=Math.max(0,Math.min(1,f.life*2));g.strokeText(f.text,f.x,f.y);g.fillText(f.text,f.x,f.y)}
+ g.globalAlpha=1;g.textAlign="left";
+ g.restore();
+}
+
+/* ---------- loop and sizing ---------- */
+function resize(){
+ const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ if(!r.width||!r.height)return;
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+ const a=r.width/r.height;
+ H=540;W=H*a;
+ if(W<430){W=430;H=W/a}
+ g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+}
+new ResizeObserver(resize).observe(cv);
+let last=0,acc=0;
+function frame(now){
+ const d=Math.min(.05,(now-last)/1000||0);last=now;t+=d;
+ if(mode==="play"){acc+=d;while(acc>=1/120&&mode==="play"){update(1/120);acc-=1/120}}else acc=0;
+ for(const q of pieces){q.x+=q.vx*d;q.y+=q.vy*d;q.vy+=300*d;q.life-=d}
+ for(const f of floaters){f.y-=35*d;f.life-=d}
+ pieces=pieces.filter(q=>q.life>0);floaters=floaters.filter(f=>f.life>0);
+ const target=Math.max(0,Math.min(Math.max(0,worldW-W),p.x-W*.42+p.face*40));
+ camX+=(target-camX)*Math.min(1,d*6);
+ draw();
+ if(mode==="home")drawPreview();
+ requestAnimationFrame(frame);
+}
+function boot(data){
+ if(data&&data.level>=0&&data.level<LEVELS.length){level=data.level;levelStartScore=data.base||0}
+readSave();
+ if(!(data&&data.level>=0)){level=save.level;levelStartScore=save.base}
+ decay();persist();
+ if(!canSave)toast("This browser is blocking saves, so progress won't be kept.");
+ loadLevel();resize();requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot(()=>({level,base:levelStartScore}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
